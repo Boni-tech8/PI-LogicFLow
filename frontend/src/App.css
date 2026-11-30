@@ -219,3 +219,59 @@ th {
     gap: 12px;
   }
 }
+
+/* Issue #67 - Filtros e alertas de estoque */
+
+.estoque-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.estoque-filtros input[type="search"] {
+  flex: 1;
+  min-width: 180px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.estoque-filtro-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.estoque-filtro-checkbox input {
+  width: auto;
+  margin: 0;
+  accent-color: #2563eb;
+}
+
+.estoque-linha-alerta td {
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
+.estoque-status-alerta,
+.estoque-status-normal {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.estoque-status-alerta {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.estoque-status-normal {
+  background-color: #dcfce7;
+  color: #166534;
+}
