@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: logicflow
+      POSTGRES_USER: logicflow
+      POSTGRES_PASSWORD: ${DOCKER_DB_PASSWORD:?Defina DOCKER_DB_PASSWORD}
+    volumes:
+      - logicflow_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logicflow -d logicflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/logicflow
+      SPRING_DATASOURCE_USERNAME: logicflow
+      SPRING_DATASOURCE_PASSWORD: ${DOCKER_DB_PASSWORD}
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD}
+      JWT_SECRET: ${DOCKER_JWT_SECRET:?Defina DOCKER_JWT_SECRET}
+      DEMO_PASSWORD: ${DOCKER_DEMO_PASSWORD:?Defina DOCKER_DEMO_PASSWORD}
+      CORS_ORIGINS: http://localhost:3000
+      PORT: 8081
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  logicflow_db_data:
