@@ -269,3 +269,39 @@ Em versões futuras, a plataforma poderá ser integrada a um sistema de **rastre
 ## 📄 Licença
 
 Projeto acadêmico sem fins comerciais. Defina a licença do repositório (por exemplo, MIT) antes da publicação.
+
+## Execucao com Docker
+
+### Requisitos
+
+- Docker Desktop ou Docker Engine com Docker Compose.
+
+### Configuracao
+
+1. Copie o arquivo .env.example para .env, caso ainda nao exista.
+2. Preencha DOCKER_DB_PASSWORD com uma senha segura.
+3. Preencha DOCKER_JWT_SECRET com um segredo aleatorio de pelo menos 64 caracteres.
+4. Preencha DOCKER_DEMO_PASSWORD com uma senha forte.
+5. Execute na raiz do projeto:
+
+    docker compose up --build
+
+6. Acesse http://localhost:3000.
+
+O PostgreSQL, o backend Spring Boot e o frontend React
+serao inicializados automaticamente.
+
+O Flyway executara as migracoes e o seed criara os dados
+de demonstracao em um banco novo.
+
+Conta de demonstracao:
+- Telefone: 81999990062
+- Senha: valor definido em DOCKER_DEMO_PASSWORD.
+
+Para encerrar os containers:
+
+    docker compose down
+
+Os dados permanecem armazenados no volume do PostgreSQL.
+Nao utilize docker compose down -v caso deseje preserva-los.
+
