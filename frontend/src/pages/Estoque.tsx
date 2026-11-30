@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent, ChangeEvent } from 'react'
 
 import api, { mensagemErro } from '../services/api'
@@ -14,6 +14,35 @@ export default function Estoque() {
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState('')
   const [ocupado, setOcupado] = useState(false)
+
+  const [buscaSku, setBuscaSku] = useState('')
+  const [apenasEstoqueBaixo, setApenasEstoqueBaixo] = useState(false)
+
+  const saldoPorProduto = new Map<number, number>()
+
+  for (const lote of lotes) {
+    saldoPorProduto.set(
+      lote.produtoId,
+      (saldoPorProduto.get(lote.produtoId) ?? 0) + lote.quantidade
+    )
+  }
+
+  const produtosFiltrados = produtos.filter((produto) => {
+    const saldo = saldoPorProduto.get(produto.id) ?? 0
+    const estoqueBaixo = saldo <= produto.estoqueMinimo
+
+    const correspondeSku = produto.sku
+      .toLowerCase()
+      .includes(buscaSku.trim().toLowerCase())
+
+    return correspondeSku && (!apenasEstoqueBaixo || estoqueBaixo)
+  })
+
+  const lotesFiltrados = lotes.filter((lote) =>
+    produtosFiltrados.some((produto) => produto.id === lote.produtoId)
+  )
+
+
 
   async function carregar() {
     const [p, l, d] = await Promise.all([
@@ -232,10 +261,87 @@ export default function Estoque() {
         </form>
       </section>
 
+<section className="estoque-card">
+  <h3>Consulta de estoque</h3>
+
+  <div className="estoque-filtros">
+    <input
+      type="search"
+      value={buscaSku}
+      onChange={(event) => setBuscaSku(event.target.value)}
+      placeholder="Buscar por SKU..."
+      aria-label="Buscar produto por SKU"
+    />
+
+    <label className="estoque-filtro-checkbox">
+      <input
+        type="checkbox"
+        checked={apenasEstoqueBaixo}
+        onChange={(event) =>
+          setApenasEstoqueBaixo(event.target.checked)
+        }
+      />
+      Apenas estoque baixo
+    </label>
+  </div>
+
+  <p role="status">
+    {produtosFiltrados.length} de {produtos.length} produtos encontrados
+  </p>
+
+  {produtosFiltrados.length === 0 && (
+    <p>Nenhum produto encontrado.</p>
+  )}
+
+  <div className="tabela-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Produto</th>
+          <th>SKU</th>
+          <th>Estoque atual</th>
+          <th>Estoque minimo</th>
+          <th>Situacao</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {produtosFiltrados.map((produto) => {
+          const saldo = saldoPorProduto.get(produto.id) ?? 0
+          const estoqueBaixo = saldo <= produto.estoqueMinimo
+
+          return (
+            <tr
+              key={produto.id}
+              className={estoqueBaixo ? 'estoque-linha-alerta' : ''}
+            >
+              <td>{produto.nome}</td>
+              <td>{produto.sku}</td>
+              <td>{saldo}</td>
+              <td>{produto.estoqueMinimo}</td>
+              <td>
+                <span
+                  className={
+                    estoqueBaixo
+                      ? 'estoque-status-alerta'
+                      : 'estoque-status-normal'
+                  }
+                >
+                  {estoqueBaixo ? 'Estoque baixo' : 'Normal'}
+                </span>
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  </div>
+</section>
+
       <section className="estoque-card">
         <h3>Lotes cadastrados</h3>
 
-        {lotes.length === 0 && <p>Nenhum lote cadastrado.</p>}
+        {lotesFiltrados.length === 0 && <p>Nenhum lote encontrado.</p>}
 
         <div className="tabela-container">
           <table>
@@ -249,7 +355,7 @@ export default function Estoque() {
             </thead>
 
             <tbody>
-              {lotes.map((lote) => (
+              {lotesFiltrados.map((lote) => (
                 <tr key={lote.id}>
                   <td>{lote.codigo}</td>
                   <td>{lote.produtoNome}</td>
