@@ -193,4 +193,83 @@ class EstoqueControllerTest {
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(content().bytes(imagem));
     }
+
+    @Test
+    void deveCriarLoteComSucesso() throws Exception {
+
+        LoteResponse resposta = new LoteResponse(
+                1L, 1L, "Camisa", "LOTE-001", 100,
+                "QR-LOTE-001", Instant.now()
+        );
+
+        when(estoqueService.criarLote(
+                any(AuthUser.class),
+                any(LoteRequest.class)))
+                .thenReturn(resposta);
+
+        String json = """
+                {
+                    "produtoId": 1,
+                    "codigo": "LOTE-001",
+                    "quantidadeInicial": 100
+                }
+                """;
+
+        mockMvc.perform(post("/api/estoque/lotes")
+                .with(authentication(autenticar(Role.CONFECCAO)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.produtoId").value(1))
+                .andExpect(jsonPath("$.codigo").value("LOTE-001"))
+                .andExpect(jsonPath("$.quantidade").value(100))
+                .andExpect(jsonPath("$.qrCode").value("QR-LOTE-001"));
+
+        org.mockito.Mockito.verify(estoqueService).criarLote(
+                any(AuthUser.class),
+                eq(new LoteRequest(1L, "LOTE-001", 100))
+        );
+    }
+
+    @Test
+    void deveRejeitarLoteInvalido() throws Exception {
+
+        String json = """
+                {
+                    "produtoId": 0,
+                    "codigo": "",
+                    "quantidadeInicial": -10
+                }
+                """;
+
+        mockMvc.perform(post("/api/estoque/lotes")
+                .with(authentication(autenticar(Role.CONFECCAO)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(estoqueService);
+    }
+
+    @Test
+    void deveRetornar403AoCriarLoteComPerfilAdmin() throws Exception {
+
+        String json = """
+                {
+                    "produtoId": 1,
+                    "codigo": "LOTE-002",
+                    "quantidadeInicial": 50
+                }
+                """;
+
+        mockMvc.perform(post("/api/estoque/lotes")
+                .with(authentication(autenticar(Role.ADMIN)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(estoqueService);
+    }
+
 }
